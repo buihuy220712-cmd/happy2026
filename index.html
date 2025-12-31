@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chào Xuân Bính Ngọ 2026</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+    <style>
+        /* CSS Tùy chỉnh */
+        body {
+            background: linear-gradient(rgba(0,0,0,0.8), rgba(0,0,0,0.8)), 
+                        url('https://images.unsplash.com/photo-1546733080-161405f63121?q=80&w=2070&auto=format&fit=crop');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            color: #FFD700; /* Màu Vàng Gold */
+            overflow-x: hidden;
+            font-family: 'Arial', sans-serif;
+        }
+
+        .tet-gold { color: #FFD700; text-shadow: 0 0 10px rgba(255, 215, 0, 0.5); }
+        .bg-tet-red { background-color: #D62828; }
+
+        /* Hiệu ứng xoay thiệp 3D */
+        .card-container {
+            perspective: 1000px;
+            width: 300px;
+            height: 400px;
+        }
+        .card {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transition: transform 0.8s;
+            transform-style: preserve-3d;
+            cursor: pointer;
+        }
+        .card.open { transform: rotateY(180deg); }
+        .card-front, .card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border: 4px solid #FFD700;
+        }
+        .card-back {
+            background: #fff;
+            color: #333;
+            transform: rotateY(180deg);
+            padding: 20px;
+            text-align: center;
+        }
+
+        /* Hiệu ứng nổi cho Logo */
+        .logo-decoration {
+            animation: bounce 2s infinite;
+        }
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center py-10 px-4">
+
+    <div class="text-center mb-8 relative">
+        <div class="relative inline-block">
+            <img src="https://cdn-icons-png.flaticon.com/512/3233/3233857.png" class="absolute -top-12 -left-12 w-24 logo-decoration" alt="Hat">
+            <h1 class="text-6xl md:text-8xl font-black tet-gold tracking-tighter">2026</h1>
+            <img src="https://cdn-icons-png.flaticon.com/512/2227/2227914.png" class="absolute -top-10 -right-12 w-20 logo-decoration" style="animation-delay: 0.5s" alt="Lantern">
+        </div>
+        <p class="text-2xl mt-4 text-white font-light tracking-widest uppercase">Chúc Mừng Năm Mới</p>
+    </div>
+
+    <div class="grid grid-cols-4 gap-4 text-center mb-12 bg-red-900/40 p-6 rounded-3xl border border-yellow-500/50 backdrop-blur-sm">
+        <div class="px-2">
+            <span id="days" class="text-4xl font-bold tet-gold block">00</span>
+            <span class="text-xs uppercase text-white">Ngày</span>
+        </div>
+        <div class="px-2">
+            <span id="hours" class="text-4xl font-bold tet-gold block">00</span>
+            <span class="text-xs uppercase text-white">Giờ</span>
+        </div>
+        <div class="px-2">
+            <span id="minutes" class="text-4xl font-bold tet-gold block">00</span>
+            <span class="text-xs uppercase text-white">Phút</span>
+        </div>
+        <div class="px-2">
+            <span id="seconds" class="text-4xl font-bold tet-gold block">00</span>
+            <span class="text-xs uppercase text-white">Giây</span>
+        </div>
+    </div>
+
+    <div class="h-12 mb-8">
+        <h2 id="rotating-wish" class="text-xl md:text-2xl italic text-yellow-200 text-center transition-opacity duration-500">
+            Đang tải lời chúc...
+        </h2>
+    </div>
+
+    <div class="card-container mb-12">
+        <div id="newYearCard" class="card shadow-2xl" onclick="toggleCard()">
+            <div class="card-front bg-tet-red shadow-inner">
+                <div class="bg-yellow-500 p-4 rounded-full mb-4">
+                    <i class="fas fa-envelope-open-text text-5xl text-red-700"></i>
+                </div>
+                <h3 class="text-white text-xl font-bold">NHẤN ĐỂ MỞ THIỆP</h3>
+                <p class="text-yellow-200 text-sm mt-2">Phúc Lộc Thọ Tài</p>
+            </div>
+            <div class="card-back shadow-inner">
+                <h3 class="text-red-600 font-bold text-2xl mb-4 italic">Lời chúc riêng bạn</h3>
+                <p id="personal-wish" class="text-gray-700 text-lg leading-relaxed">
+                    Đang gửi gắm tâm tình...
+                </p>
+                <div class="mt-8 text-3xl">🧧</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="flex gap-4">
+        <button onclick="manualFireworks()" class="bg-yellow-500 hover:bg-yellow-400 text-red-900 font-bold py-4 px-10 rounded-full flex items-center gap-2 transition-all transform hover:scale-105 shadow-xl">
+            <i class="fas fa-rocket"></i> BẮN PHÁO HOA
+        </button>
+    </div>
+
+    <script>
+        // 1. Đếm ngược đến 01/01/2026
+        const targetDate = new Date("Jan 1, 2026 00:00:00").getTime();
+
+        function updateCountdown() {
+            const now = new Date().getTime();
+            const gap = targetDate - now;
+
+            const d = Math.floor(gap / (1000 * 60 * 60 * 24));
+            const h = Math.floor((gap % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const m = Math.floor((gap % (1000 * 60 * 60)) / (1000 * 60));
+            const s = Math.floor((gap % (1000 * 60)) / 1000);
+
+            document.getElementById("days").innerText = d.toString().padStart(2, '0');
+            document.getElementById("hours").innerText = h.toString().padStart(2, '0');
+            document.getElementById("minutes").innerText = m.toString().padStart(2, '0');
+            document.getElementById("seconds").innerText = s.toString().padStart(2, '0');
+        }
+        setInterval(updateCountdown, 1000);
+
+        // 2. Lời chúc thay đổi liên tục (Hero Section)
+        const topWishes = [
+            "🧧 Vạn sự như ý - Tỷ sự như mơ!",
+            "🌸 Năm mới bình an - Hạnh phúc ngập tràn!",
+            "💰 Tiền vào như nước - Lộc đến tận nhà!",
+            "🚀 Sự nghiệp thăng tiến - Công danh rạng rỡ!",
+            "💪 Sức khỏe dẻo dai - Tương lai xán lạn!"
+        ];
+        let currentWishIndex = 0;
+        function rotateWishes() {
+            const wishEl = document.getElementById("rotating-wish");
+            wishEl.style.opacity = 0;
+            setTimeout(() => {
+                currentWishIndex = (currentWishIndex + 1) % topWishes.length;
+                wishEl.innerText = topWishes[currentWishIndex];
+                wishEl.style.opacity = 1;
+            }, 500);
+        }
+        setInterval(rotateWishes, 4000);
+        rotateWishes();
+
+        // 3. Thiệp mời cá nhân hóa (Giả lập theo IP bằng SessionStorage)
+        const uniqueWishes = [
+            "Chúc bạn năm 2026 luôn rực rỡ như pháo hoa, tiền bạc rủng rỉnh, tình duyên phơi phới! 🧧",
+            "Năm mới Bính Ngọ, chúc bạn và gia đình dồi dào sức khỏe, vạn sự hanh thông, triệu điều may mắn! 🌸",
+            "Mong rằng năm 2026 sẽ là cột mốc rạng rỡ nhất trong sự nghiệp của bạn. Cố lên nhé! 🚀",
+            "Chúc bạn một năm mới đủ đầy: Đủ hạnh phúc - Đủ niềm vui - Đủ tiền tài và Đủ bình an! ✨"
+        ];
+        
+        if (!sessionStorage.getItem('userUniqueWish')) {
+            const randomPick = uniqueWishes[Math.floor(Math.random() * uniqueWishes.length)];
+            sessionStorage.setItem('userUniqueWish', randomPick);
+        }
+        document.getElementById('personal-wish').innerText = sessionStorage.getItem('userUniqueWish');
+
+        function toggleCard() {
+            document.getElementById('newYearCard').classList.toggle('open');
+            if(document.getElementById('newYearCard').classList.contains('open')) {
+                manualFireworks(); // Bắn pháo hoa khi mở thiệp
+            }
+        }
+
+        // 4. Hiệu ứng pháo hoa liên tục
+        function autoFireworks() {
+            confetti({
+                particleCount: 50,
+                angle: 60,
+                spread: 55,
+                origin: { x: 0 },
+                colors: ['#FFD700', '#FF0000']
+            });
+            confetti({
+                particleCount: 50,
+                angle: 120,
+                spread: 55,
+                origin: { x: 1 },
+                colors: ['#FFD700', '#FF0000']
+            });
+        }
+        setInterval(autoFireworks, 3000); // Bắn tự động mỗi 3 giây
+
+        function manualFireworks() {
+            const duration = 3 * 1000;
+            const end = Date.now() + duration;
+
+            (function frame() {
+                confetti({
+                    particleCount: 7,
+                    angle: 60,
+                    spread: 55,
+                    origin: { x: 0 },
+                    colors: ['#FFD700', '#FF0000', '#FFFFFF']
+                });
+                confetti({
+                    particleCount: 7,
+                    angle: 120,
+                    spread: 55,
+                    origin: { x: 1 },
+                    colors: ['#FFD700', '#FF0000', '#FFFFFF']
+                });
+
+                if (Date.now() < end) {
+                    requestAnimationFrame(frame);
+                }
+            }());
+        }
+
+        // Khởi tạo pháo hoa khi vừa vào trang
+        window.onload = manualFireworks;
+    </script>
+</body>
+</html>
